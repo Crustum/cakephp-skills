@@ -1,0 +1,34 @@
+# CakePHP Authorization
+
+Prefer the [Authorization 3.x book](https://book.cakephp.org/authorization/3/en/) and the `authorization-development` skill for orientation. Requires `cakephp/authorization` **3.x** (CakePHP 5). Migration guides (2.0 / 3.0) are for upgrades only — write new code to 3.x APIs.
+
+@scoped(['src/Application.php'])
+## Authorization service & middleware
+- Implement `AuthorizationServiceProviderInterface`; add `AuthorizationMiddleware` **after** routing, body parsing, and **Authentication** (when both are used).
+- Build `AuthorizationService` with `OrmResolver`, `MapResolver`, and/or `ResolverCollection` in `getAuthorizationService()`.
+- With Authentication installed, middleware uses `Authorization\Identity` so the request identity implements both identity interfaces.
+- Keep `requireAuthorizationCheck` enabled in development so missing authorize/skip raises `AuthorizationRequiredException`.
+- `RequestAuthorizationMiddleware` (route/RBAC-style) goes **after** `AuthorizationMiddleware`; map `ServerRequest` → `RequestPolicy` via `MapResolver`.
+@endscoped
+
+@scoped(['src/Policy/**'])
+## Policies
+- Put policies under `src/Policy` with the `Policy` suffix; bake with `{{ assist.cakeCommand('bake policy --type entity Article') }}` / `--type table`.
+- `OrmResolver`: entity → `ArticlePolicy`; table/query → `ArticlesTablePolicy` (query via `repository()`).
+- Policy methods return `true` or `Result`; any other value is denial. Typehint `IdentityInterface` when anonymous users must fail.
+- Use table policy `scope*` methods for list/query restrictions; apply via identity/`AuthorizationComponent::applyScope()`.
+- Shared pre-checks: implement `BeforePolicyInterface::before()` and return `null` to continue.
+@endscoped
+
+@scoped(['src/Controller/**'])
+## Authorization in controllers
+- Load `Authorization.Authorization`; call `authorize($resource)` / `can()` / `applyScope()` — or `authorizeModel(...)` for action/model conventions.
+- Skip public actions with component `skipAuthorization` config or `$this->Authorization->skipAuthorization()`.
+- Prefer component checks that throw `ForbiddenException` for denied controller actions; use identity `can()` when a boolean is enough.
+@endscoped
+
+@scoped(['tests/**'])
+## Authorization tests
+- No dedicated host TestSuite trait — assert via integration requests with an authenticated identity and expected allow/deny responses.
+- Cover both authorize paths and intentional `skipAuthorization` / public actions so `requireAuthorizationCheck` stays meaningful.
+@endscoped

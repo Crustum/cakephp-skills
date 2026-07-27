@@ -1,0 +1,48 @@
+---
+name: migrations-development
+description: "CakePHP Migrations (cakephp/migrations) schema changes. Activates when writing Phinx migrations, rolling back, baking migration files, plugin `-p` migrations, or seeds."
+license: MIT
+metadata:
+  author: crustum
+  for: cakephp/migrations
+---
+# CakePHP Migrations
+
+## Documentation First
+
+Prefer the [Migrations plugin book](https://book.cakephp.org/migrations/4/en/index.html).
+
+## Quickstart
+
+```bash
+{{ assist.cakeCommand('bake migration CreateArticles') }}
+{{ assist.cakeCommand('migrations migrate') }}
+{{ assist.cakeCommand('migrations status') }}
+{{ assist.cakeCommand('migrations rollback') }}
+```
+
+Plugin-scoped:
+
+```bash
+{{ assist.cakeCommand('migrations migrate -p Crustum/Notification') }}
+{{ assist.cakeCommand('migrations status -p Crustum/Notification') }}
+```
+
+Prefer reversible `change()` when the operations support it; otherwise implement `up()` / `down()`.
+
+## Schema Practices
+
+- Add foreign keys and indexes the app queries need in the same change set when practical
+- Prefer new migrations over editing ones already applied in shared environments
+- Keep migrate status aligned across environments
+
+## Testing
+
+No dedicated TestSuite trait in Migrations. Prefer integration tests that assume schema via migrations/fixtures rather than asserting Phinx internals. Use `migrations status` in ops checks.
+
+## Common Pitfalls
+
+- Editing old migrations that already ran in shared environments — add a new migration instead.
+- Forgetting foreign keys / indexes that the application queries need.
+- Running migrate only on one environment — keep status in sync.
+- Wrong `-p` / missing plugin path when publishing plugin migrations.

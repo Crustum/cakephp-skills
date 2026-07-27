@@ -1,0 +1,59 @@
+# CakeDC cakephp-api
+
+Prefer plugin docs under `docs/` ([home](https://github.com/CakeDC/cakephp-api/blob/master/docs/home.md)) and the `cakephp-api-development` skill. Targets **`cakedc/cakephp-api`** on CakePHP 5.
+
+## Not classic CakePHP controllers
+
+This plugin’s class structure is **different from** `App\Controller\*` + actions + Views:
+
+| Classic CakePHP | cakephp-api |
+|-----------------|-------------|
+| `Controller` + action method | **`Service`** (`App\Service\*Service`) + **`Action`** (`execute()` / mapped class) |
+| Controller routing (`routes.php` resources) | Service `initialize()` / `mapAction()` / `loadRoutes()` via **`ApiRouter`** (do not mutate app `Router` state inside services) |
+| JsonView / `_serialize` | **`Renderer`** (`JSend`, `Json`, `Xml`, `Raw`, … under `CakeDC\Api\Service\Renderer`) |
+| Ad hoc entity → array in controller | **`Transformer`** (`App\Transformer\*`, `AbstractTransformer`) used from Actions |
+| Fallback missing controller | **`FallbackService`** (`Api.ServiceFallback`) for default CRUD when no service class exists |
+
+Put API business logic in **Services/Actions**, response shaping in **Transformers/Renderers** — not in `src/Controller`.
+
+@scoped(['config/api.php', 'config/api_permissions.php', 'config/bootstrap.php', 'src/Application.php'])
+## API bootstrap & config
+- Load `\CakeDC\Api\ApiPlugin` (or `CakeDC/Api`) with routes; set `Configure::write('Api.config', ['api'])` and keep overrides in `config/api.php` (copy from vendor).
+- Hierarchical config: `Api.Service.default…` → version (`vN`) → named service → `Action.*` — merge order is documented in Configuration.
+- Versioning: `Api.useVersioning`, `Api.versionPrefix` (default `/v\d+/`), `Api.defaultVersion`. Versioned services live under `src/Service/vN/`.
+- Middleware stack lives in `Api.Middleware` (Parse → Authn/Authz → Process). Copy `api_permissions.php.default` → `config/api_permissions.php` for API RBAC; default allow-all is intentional until locked down.
+- Auth for API often pairs with **CakeDC Users** — see `users-development` / `auth-development`; do not invent a parallel controller AuthComponent stack for API routes.
+@endscoped
+
+@scoped(['src/Service/**'])
+## Services
+- One **Service** per API resource/area: extend `CakeDC\Api\Service\Service` or `CrudService`; class name `FooService` under `App\Service` (or `App\Service\v1` when versioned).
+- Register non-CRUD / custom endpoints with `mapAction($alias, ActionClass::class, $routeConfig)` in `initialize()`, or map CRUD overrides via `$_actionsClassMap`.
+- Use `ApiRouter` inside `loadRoutes()` when declaring resource maps — not the application `Router` singleton.
+- Missing service class → `FallbackService` CRUD behavior when configured; prefer an explicit Service once behavior diverges from defaults.
+@endscoped
+
+@scoped(['src/Service/**/Action/**', 'src/Service/**/*Action.php', 'src/Api/Service/**'])
+## Actions
+- Each operation is an **Action** class extending `CakeDC\Api\Service\Action\Action` (or CRUD action bases) — **not** a controller method.
+- Implement `execute()` (and `validates()` when input must be checked). Read route params via `$_id` / `getRoute()` — not `$this->request->getParam` controller conventions alone.
+- Namespace conventions: e.g. `App\Service\Blogs\StatsAction` mapped from `BlogsService`, or class-map entries; keep Actions beside their Service, not under `src/Controller`.
+- Use Action extensions (paginate, filter, sort, …) via plugin Extension config rather than reimplementing in controllers.
+@endscoped
+
+@scoped(['src/Transformer/**'])
+## Transformers
+- Shape response DTOs with `App\Transformer\*` extending `AbstractTransformer`; call from Actions (`transform()`), not from Controllers/Views.
+- Keep presentation out of Table/Entity when the API contract needs a stable public shape.
+@endscoped
+
+@scoped(['src/Service/Renderer/**', 'config/api.php'])
+## Renderers
+- Choose response format via configured Renderer (`JSendRenderer`, `JsonRenderer`, `XmlRenderer`, `RawRenderer`, …). Custom renderers extend `BaseRenderer` under an app Renderer namespace when needed.
+- Do not fall back to classic `JsonView` for cakephp-api routes unless deliberately bypassing the plugin pipeline.
+@endscoped
+
+@scoped(['tests/**'])
+## API tests
+- Prefer `CakeDC\Api\TestSuite\IntegrationTestCase` (and ServiceRegistry helpers) over only hitting controller URLs as if they were MVC actions.
+@endscoped

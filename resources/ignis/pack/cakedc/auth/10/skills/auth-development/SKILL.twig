@@ -1,0 +1,54 @@
+---
+name: auth-development
+description: "CakeDC Auth (cakedc/auth 10.x) RBAC, Superuser/Rbac/Collection policies, Owner rules, Cookie/Form/Social/TwoFactor authenticators. Activates when editing config/permissions.php, App\\Auth\\Permissions or App\\Auth\\Rules, wiring RequestAuthorization without Users, custom Rbac rules, or BaseTestTrait permission CSV tests on CakePHP 5. Pair with users-development when cakedc/users is installed."
+license: MIT
+metadata:
+  author: crustum
+  for: cakedc/auth
+---
+# CakeDC Auth
+
+## Documentation First
+
+Prefer the plugin `Docs/` tree ([Home](https://github.com/CakeDC/auth/blob/master/Docs/Home.md)): Authentication, Authorization, Rbac, SimpleRbacAuthorize, OwnerRule, Social, TwoFactor, Testing. There is no Ignis `search-docs` tool for this package. Target **10.x**; `MigrationGuide.md` is historical only.
+
+## Quickstart
+
+Usually installed via `cakedc/users`. Standalone:
+
+```bash
+composer require cakedc/auth
+```
+
+With Users, prefer Users loaders. Without Users, map `ServerRequest` to `CollectionPolicy([SuperuserPolicy, RbacPolicy])` and add Authorization + RequestAuthorization middleware per Auth Authorization docs.
+
+## Classic app layout
+
+```
+src/Auth/Authenticator/  # custom authenticators
+src/Auth/Permissions/    # role/area classes → rule arrays (::get())
+src/Auth/Rules/          # Rule / AbstractRule for `allowed`
+```
+
+Keep `config/permissions.php` thin: `array_merge` of `App\Auth\Permissions\*::get()` (plus shared base). Use `RuleRegistry::get()` from permission classes.
+
+## Ownership
+
+| Concern | Skill / package |
+|---------|-----------------|
+| RBAC syntax, policies, Auth authenticators, permission CSV tests | **this** (`cakedc/auth`) |
+| Users install, `users.php`, migrations, UsersPlugin | `users-development` (`cakedc/users`) |
+| CakePHP Authentication/Authorization core APIs | `authentication-development` / `authorization-development` |
+
+## Testing
+
+Use `\CakeDC\Auth\Test\BaseTestTrait` with CSV files from `provider()` under `tests/Provider` (url, username, method, ajax, expected status, optional body contains). See `Docs/Documentation/Testing.md`.
+
+## Common Pitfalls
+
+- Permissions without `controller`/`action` — rule discarded.
+- Putting `allowed` / `bypassAuth` before other keys — they must be last.
+- Expecting `bypassAuth` to work with legacy AuthComponent allow-lists — it is for the middleware/RBAC path.
+- Duplicating request RBAC inside every ORM entity policy — use RequestAuthorization + Rbac for routes; OrmResolver policies for resources.
+- Dumping all RBAC arrays only in `config/permissions.php` — prefer `src/Auth/Permissions` classes composed from config.
+- Forgetting `skipTwoFactorVerify` on Session (or other) authenticators when 2FA is enabled.

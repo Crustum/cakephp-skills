@@ -1,0 +1,46 @@
+---
+name: authorization-development
+description: "CakePHP Authorization (cakephp/authorization 3.x) policies, middleware, and checks. Activates when adding AuthorizationMiddleware, OrmResolver/MapResolver, entity/table policies, AuthorizationComponent authorize/applyScope, RequestAuthorizationMiddleware, or permission tests on CakePHP 5."
+license: MIT
+metadata:
+  author: crustum
+  for: cakephp/authorization
+---
+# CakePHP Authorization
+
+## Documentation First
+
+Prefer the [Authorization 3.x book](https://book.cakephp.org/authorization/3/en/). There is no Ignis `search-docs` tool for this package. Target **3.x** APIs; use book migration guides only when upgrading.
+
+## Quickstart
+
+```bash
+composer require "cakephp/authorization:^3.0"
+```
+
+Load the plugin, implement `AuthorizationServiceProviderInterface`, add `AuthorizationMiddleware` after Authentication (when both are used), and return `new AuthorizationService(new OrmResolver())` from `getAuthorizationService()`.
+
+Bake policies:
+
+```bash
+{{ assist.cakeCommand('bake policy --type entity Article') }}
+{{ assist.cakeCommand('bake policy --type table Articles') }}
+```
+
+## Ownership
+
+- **Permissions / policies / scopes** → this skill / `cakephp/authorization`.
+- **Login / identity / authenticators** → `authentication-development` / `cakephp/authentication`.
+- Load Authentication before Authorization so the request has an identity to authorize.
+
+## Testing
+
+No dedicated `TestSuite` trait. Integration-test allow/deny with an authenticated identity; keep `requireAuthorizationCheck` honest by covering skips and authorizes. See book middleware and component chapters.
+
+## Common Pitfalls
+
+- Authorization middleware before Authentication — no identity to decorate.
+- Missing `authorize()` / `skipAuthorization()` with `requireAuthorizationCheck` enabled — `AuthorizationRequiredException` after the request.
+- Policy method returns non-`true` / non-`Result` — treated as denial.
+- Putting request/RBAC rules only in controllers when `RequestAuthorizationMiddleware` + `RequestPolicy` is the intended model.
+- Expecting list endpoints to filter themselves — use table policy scopes + `applyScope()`.

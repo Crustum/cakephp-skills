@@ -1,0 +1,16 @@
+# CakePHP Migrations
+
+Prefer the [Migrations book](https://book.cakephp.org/migrations/4/en/index.html) and the `migrations-development` skill for orientation. Requires `cakephp/migrations` installed.
+
+@scoped(['config/Migrations/**', 'plugins/**/config/Migrations/**'])
+## Migration files
+- Prefer reversible `change()` when operations support it; otherwise implement `up()` / `down()`.
+- Add foreign keys and indexes the app queries need in the same change set when practical.
+- Prefer new migrations over editing ones already applied in shared environments.
+- Use `-p PluginName` for plugin-scoped migrate/status; wrong `-p` / missing path skips plugin migrations.
+@endscoped
+
+@scoped(['tests/**'])
+## Migrations in tests
+- Prefer fixtures / migrated schema; do not assert Phinx internals.
+@endscoped

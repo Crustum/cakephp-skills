@@ -1,0 +1,42 @@
+---
+name: queue-development
+description: "CakePHP Queue (cakephp/queue) workers, jobs, and console. Activates when configuring queue connections, writing Job classes, running bin/cake queue commands, or handling failed jobs."
+license: MIT
+metadata:
+  author: crustum
+  for: cakephp/queue
+---
+# CakePHP Queue
+
+## Documentation First
+
+Prefer the [CakePHP Queue plugin docs](https://book.cakephp.org/queue/2/en/index.html). There is no Ignis `search-docs` tool for this package.
+
+## Quickstart
+
+```bash
+composer require cakephp/queue
+```
+
+Load the plugin and publish config per Queue docs. Typical worker:
+
+```bash
+{{ assist.cakeCommand('queue worker') }}
+```
+
+Define jobs as classes implementing the plugin's job interface; dispatch via the Queue client used by the application (follow sibling jobs). Multi-config workers and failed-job tooling — follow Queue book commands.
+
+## Relation to BatchQueue
+
+Parallel batches / chains with compensation → `batch-queue-development` (`crustum/batch-queue`), which still needs underlying queue workers. Do not confuse default queue processors with BatchQueue processors.
+
+## Testing
+
+Use `Cake\Queue\TestSuite\QueueTrait` to capture queued jobs. Assert with `assertJobQueued`, `assertJobQueuedWith`, `assertJobQueuedToQueue`, `assertNoJobsQueued`, etc. (see plugin `docs/testing.md`). BatchQueue has its own patterns — see that skill.
+
+## Common Pitfalls
+
+- Running web requests that block on long jobs — enqueue and let workers run.
+- Missing worker process in production — schedules/jobs never execute.
+- Ignoring failed-job storage — configure and monitor failed jobs.
+- Using the wrong processor for BatchQueue jobs.

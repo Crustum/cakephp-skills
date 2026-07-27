@@ -1,0 +1,58 @@
+# CakeDC Auth
+
+Prefer plugin docs under `Docs/` ([Home](https://github.com/CakeDC/auth/blob/master/Docs/Home.md)) and the `auth-development` skill. Targets **`cakedc/auth` 10.x** (CakePHP 5). With **`cakedc/users`**, prefer Users for product wiring; Auth owns RBAC policies, permission syntax, and Auth-specific authenticators.
+
+Not a replacement for `cakephp/authentication` / `cakephp/authorization` — Auth adds Form/Cookie/Social/TwoFactor authenticators plus `RbacPolicy` / `SuperuserPolicy` / `CollectionPolicy` for RequestAuthorizationMiddleware.
+
+## Classic host folder layout
+
+Recommend (and scope to) this app structure — keep `config/permissions.php` as a thin composer:
+
+```
+src/Auth/
+  Authenticator/   # custom Authentication authenticators (FQCN in Auth.Authenticators / service)
+  Permissions/     # role (or area) classes returning RBAC rule arrays, e.g. RolePermissions::get()
+  Rules/           # CakeDC\Auth\Rbac\Rules\Rule implementations used as `allowed`
+```
+
+Optional: `src/Auth/ApiPermissions/` (or similar) when API RBAC is a separate merge list.
+
+@scoped(['config/permissions.php', 'src/Auth/Permissions/**'])
+## RBAC permissions classes
+- Permissions evaluate **top-down**; first match wins. Every rule needs `controller` and/or `action` (or inverted forms) or it is discarded.
+- Special keys: routing `prefix` / `plugin` / `controller` / `action`, `role` (via `role_field`), `allowed` (must be last), `bypassAuth` (anonymous allow — middleware/RBAC path).
+- Match-all requires explicit `'*'`. Prefix a user-field clash with `user.` (e.g. `user.allowed`).
+- Prefer one class per role/area under `App\Auth\Permissions` with a static `get(): array` (plus optional `BasePermissions` for shared rules). Wire them from `config/permissions.php` via `array_merge(...)`.
+- Load via `autoload_config` => `permissions` (default) or inject a custom `AbstractProvider` / `permissions_provider_class` for DB/cache sources.
+@endscoped
+
+@scoped(['src/Auth/Rules/**'])
+## RBAC rule classes
+- Implement `CakeDC\Auth\Rbac\Rules\Rule` or extend `AbstractRule` / an app `AppAbstractRule` under `App\Auth\Rules`.
+- From permission arrays use `RuleRegistry::get(RuleClass::class, $config)` (or `new Owner([...])`) as the `allowed` value — keep callables in Rules only when a one-off is truly local.
+- Configure Owner `ownerForeignKey` / request id location carefully (`tableKeyType`, `tableIdParamsKey`).
+- App ORM entity policies remain `cakephp/authorization` `OrmResolver` territory — do not duplicate request RBAC inside every entity policy.
+@endscoped
+
+@scoped(['src/Auth/Authenticator/**'])
+## Custom authenticators
+- Place app authenticators under `App\Auth\Authenticator` implementing `AuthenticatorInterface` (or extending CakeDC/CakePHP authenticators).
+- Register via Users `Auth.Authenticators` / AuthenticationService — see `authentication-development` for CakePHP Authentication APIs and `users-development` when Users owns the loader.
+@endscoped
+
+@scoped(['src/Application.php', 'config/app.php', 'config/bootstrap.php'])
+## Auth policies without Users
+- Only when **not** using CakeDC Users: wire `AuthorizationMiddleware` + `RequestAuthorizationMiddleware`, map `ServerRequest` through `CollectionPolicy([SuperuserPolicy, RbacPolicy])` plus `OrmResolver` as in Auth Authorization docs.
+- Prefer `CakeDC\Auth\Authentication\AuthenticationService` when using two-factor processors; set `skipTwoFactorVerify` on authenticators that must skip 2FA.
+- Social login needs Auth social middleware/identifier stack (or Users’ Social authenticators when Users is installed).
+@endscoped
+
+@scoped(['src/Policy/**'])
+## ORM policies (not RBAC)
+- Entity/table `src/Policy` classes are for `OrmResolver` resource checks — separate from `src/Auth/Permissions` request RBAC.
+@endscoped
+
+@scoped(['tests/**'])
+## Auth permission tests
+- Use `\CakeDC\Auth\Test\BaseTestTrait` with CSV providers under `tests/Provider` (`url`, `username`, `method`, ajax flag, expected status, optional body contains).
+@endscoped

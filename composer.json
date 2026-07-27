@@ -1,0 +1,22 @@
+{
+    "name": "crustum/cakephp-skills",
+    "description": "Ignis pack for CakePHP first-party packages (queue, migrations, auth, …) while those packages do not ship resources/ignis yet",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Evgeny Tomenko",
+            "homepage": "https://github.com/skie"
+        }
+    ],
+    "require": {
+        "php": ">=8.2"
+    },
+    "extra": {
+        "ignis": {
+            "pack": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

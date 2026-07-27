@@ -1,0 +1,35 @@
+# CakePHP Authentication
+
+Prefer the [Authentication 4.x book](https://book.cakephp.org/authentication/4/en/) and the `authentication-development` skill for orientation. Requires `cakephp/authentication` **4.x** (CakePHP 5). Upgrade guides (2→3, 3→4, AuthComponent) are for migrations only — write new code to 4.x APIs.
+
+@scoped(['src/Application.php'])
+## Authentication service & middleware
+- Implement `AuthenticationServiceProviderInterface` and add `AuthenticationMiddleware` **after** Routing and BodyParser.
+- Configure authenticators on `AuthenticationService` via `getAuthenticationService()` — not on the middleware.
+- Load identifiers **on each authenticator** (`identifier` config / `IdentifierFactory`). Do not call removed `AuthenticationService::loadIdentifier()` / `IdentifierCollection`.
+- Load `Session` or `PrimaryKeySession` **before** Form (and other stateful authenticators) so subsequent requests read the session.
+- Prefer `PrimaryKeySession` when identity must stay fresh from the DB (replaces Session `identify => true`).
+- Form JSON/body credentials need BodyParser before Authentication.
+- Path/prefix-specific setups (API Token vs web Session+Form) belong in `getAuthenticationService()` by inspecting the request.
+- Multiple login URLs need `urlChecker` => `Authentication.Multi`. Default checker is Cake Router–based (`DefaultUrlChecker`); string-only paths use `Authentication.String`.
+@endscoped
+
+@scoped(['src/Auth/Authenticator/**'])
+## Custom authenticators (classic layout)
+- Put app authenticators under `src/Auth/Authenticator/` (`App\Auth\Authenticator\…`) implementing `AuthenticatorInterface` (or extending plugin authenticators).
+- Register by FQCN / alias on the AuthenticationService (or, with CakeDC Users, via `Auth.Authenticators` in `config/users.php`).
+@endscoped
+
+@scoped(['src/Controller/**'])
+## Authentication in controllers
+- Load `Authentication.Authentication`; use `allowUnauthenticated([...])` for public actions (each call replaces the list).
+- Read identity via `$this->Authentication->getIdentity()` or `$this->request->getAttribute('identity')`.
+- Logout through the component; set `logoutRedirect` when a post-logout URL is required.
+@endscoped
+
+@scoped(['tests/**'])
+## Authentication tests
+- No dedicated host TestSuite trait — use `IntegrationTestTrait`.
+- Session auth: put the user under the configured session key (default `Auth`).
+- Token/JWT: set `Authorization` (or configured) headers via `configRequest()`.
+@endscoped

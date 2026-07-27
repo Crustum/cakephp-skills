@@ -1,0 +1,47 @@
+---
+name: users-development
+description: "CakeDC Users (cakedc/users 16.x) registration, login, profile, RBAC permissions, social/2FA/magic-link. Activates when installing UsersPlugin, editing config/users.php or permissions.php, App\\Auth\\Permissions/Rules/Authenticator, migrating CakeDC/Users, extending Users table/controller, or pairing with cakedc/auth on CakePHP 5.3+."
+license: MIT
+metadata:
+  author: crustum
+  for: cakedc/users
+---
+# CakeDC Users
+
+## Documentation First
+
+Prefer the plugin `Docs/` tree ([Home](https://github.com/CakeDC/users/blob/master/Docs/Home.md)): Installation, Configuration, Authentication, Authorization, Permissions, Extending, Commands. There is no Ignis `search-docs` tool for this package. Target **16.x**; use `Docs/Documentation/Migration/` only when upgrading.
+
+## Quickstart
+
+```bash
+composer require cakedc/users
+```
+
+```bash
+{{ assist.cakeCommand('migrations migrate -p CakeDC/Users') }}
+{{ assist.cakeCommand('users add_superuser') }}
+```
+
+Load `\CakeDC\Users\UsersPlugin::class`, set `Users.config` → `config/users.php`, and copy `config/permissions.php` from the plugin. **Do not** manually load Authentication/Authorization — Users loads them with RequestAuthorization + Rbac/Superuser.
+
+Prefer classic host layout: `src/Auth/Permissions`, `src/Auth/Rules`, `src/Auth/Authenticator` — compose permissions from classes in `config/permissions.php` (see `auth-development`).
+
+## Ownership
+
+| Concern | Skill / package |
+|---------|-----------------|
+| Users product + config loaders | **this** (`cakedc/users`) |
+| Permission rule syntax, Owner, Rbac/Superuser policies, Auth authenticators | `auth-development` (`cakedc/auth`) |
+| Raw CakePHP Authentication/Authorization APIs | `authentication-development` / `authorization-development` |
+
+## Testing
+
+No dedicated Users host TestSuite trait. Integration-test login/session like Authentication. Permission matrices → Auth `BaseTestTrait` CSV providers.
+
+## Common Pitfalls
+
+- Missing `config/permissions.php` — every request fails authorization.
+- Manually stacking Authentication/Authorization middleware while Users already does.
+- Leaving identifiers under removed top-level `Auth.Identifiers` (15→16) — nest under each authenticator’s `identifier`.
+- Enabling Social/2FA/reCaptcha without the suggested Composer packages and Configure flags.

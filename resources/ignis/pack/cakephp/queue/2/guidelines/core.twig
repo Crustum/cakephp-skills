@@ -1,0 +1,30 @@
+# CakePHP Queue
+
+Prefer the [CakePHP Queue book](https://book.cakephp.org/queue/2/en/index.html) and the `queue-development` skill for orientation. Requires `cakephp/queue` installed.
+
+@scoped(['config/queue.php', 'config/app.php', 'config/app_local.php'])
+## Queue config
+- Define one or more named configs under `Queue` (`url` DSN, `queue`, optional `logger`, `listener`, `processor`, `receiveTimeout`).
+- Install the Enqueue transport package for your backend (redis, etc.) — `url` alone is not enough.
+- Load `Cake/Queue` in bootstrap / `plugins.php` (once).
+- `storeFailedJobs` => true needs plugin migrations (`migrations migrate -p Cake/Queue`) and ops monitoring of failed jobs.
+- `uniqueCache` is required when jobs use `$shouldBeUnique`; File engine is local-dev only.
+- Custom `processor` must implement `Interop\Queue\Processor`. BatchQueue jobs need BatchQueue processors — not the default Queue processor.
+- Do not block HTTP on long work; run `queue worker` in production.
+@endscoped
+
+@scoped(['src/Job/**', 'src/Queue/**', 'src/**/*Job.php'])
+## Job classes
+- Implement `JobInterface`; bake with `{{ assist.cakeCommand('bake job Example') }}` when available.
+- `execute(Message $message)` reads data via `$message->getArgument(...)`. Return `Processor::ACK`, `REJECT`, `REQUEUE`, or `null` (ACK).
+- Optional static `$maxAttempts` / `$shouldBeUnique` on the job class (unique needs `uniqueCache` in config).
+- Put only JSON-serializable values in push `$data` — not service objects.
+- Worker resolves the job **instance**, then calls `execute()` — `execute()` is not DI-injected.
+- If the job needs constructor services: register it in `Application::services()` / plugin `services()`; otherwise `new JobClass()` with no args.
+- Dispatch with `QueueManager::push(JobClass::class, $data, $options)` (`config`, `delay`, `expires`, `priority`, `queue`).
+@endscoped
+
+@scoped(['tests/**'])
+## Queue tests
+- Use `Cake\Queue\TestSuite\QueueTrait` and its `assertJobQueued*` helpers.
+@endscoped

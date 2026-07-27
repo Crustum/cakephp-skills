@@ -1,0 +1,45 @@
+---
+name: authentication-development
+description: "CakePHP Authentication (cakephp/authentication 4.x) middleware, authenticators, and identifiers. Activates when wiring AuthenticationService, Form/Session/Token/JWT login, App\\Auth\\Authenticator classes, AuthenticationComponent, identity access, or auth integration tests on CakePHP 5."
+license: MIT
+metadata:
+  author: crustum
+  for: cakephp/authentication
+---
+# CakePHP Authentication
+
+## Documentation First
+
+Prefer the [Authentication 4.x book](https://book.cakephp.org/authentication/4/en/). There is no Ignis `search-docs` tool for this package. Target **4.x** APIs; use book upgrade guides only when migrating older installs.
+
+## Quickstart
+
+```bash
+composer require cakephp/authentication
+```
+
+```bash
+{{ assist.cakeCommand('plugin load Authentication') }}
+```
+
+Implement `AuthenticationServiceProviderInterface` on `Application`, add `AuthenticationMiddleware` after Routing and BodyParser, and load authenticators in `getAuthenticationService()` with per-authenticator `identifier` config.
+
+Custom authenticators: prefer `src/Auth/Authenticator/` (`App\Auth\Authenticator\…`). CakeDC Users/Auth RBAC classes use `src/Auth/Permissions` + `src/Auth/Rules` — see those skills.
+
+## Ownership
+
+- **Who is the user** (login, session, tokens, identity) → this skill / `cakephp/authentication`.
+- **What may they do** (policies, `can` / scopes) → `authorization-development` / `cakephp/authorization`.
+- OAuth2 server / API tokens as a product → `tessera-development` (`crustum/tessera`) when that package is in use.
+
+## Testing
+
+No dedicated `TestSuite` trait. Use `IntegrationTestTrait`: session key (default `Auth`) for session auth; request headers for Token/JWT. See book [Testing](https://book.cakephp.org/authentication/4/en/testing.html).
+
+## Common Pitfalls
+
+- Middleware before BodyParser — Form JSON login fails.
+- Session authenticator after Form — session not reused on later requests.
+- Still using `loadIdentifier()` / `IdentifierCollection` — removed in 4.x; attach identifiers on authenticators.
+- Multiple login URLs without `Authentication.Multi`.
+- Forgetting `allowUnauthenticated()` on login/public actions when the component requires auth.

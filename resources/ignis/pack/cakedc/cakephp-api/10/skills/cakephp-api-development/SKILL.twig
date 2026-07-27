@@ -1,0 +1,66 @@
+---
+name: cakephp-api-development
+description: "CakeDC cakephp-api (cakedc/cakephp-api) versioned REST API via Service, Action, Renderer, and Transformer — not App Controllers. Activates when adding API services/actions, config/api.php, ApiRouter mapAction, JSend/JSON renderers, transformers, API middleware/RBAC, or FallbackService CRUD on CakePHP 5."
+license: MIT
+metadata:
+  author: crustum
+  for: cakedc/cakephp-api
+---
+# CakeDC cakephp-api
+
+## Documentation First
+
+Prefer plugin `docs/` ([home](https://github.com/CakeDC/cakephp-api/blob/master/docs/home.md)): Overview, Installation, Configuration, Services, Actions, Renderers, Transformers, Middleware, Auth, Versioning. There is no Ignis `search-docs` tool for this package.
+
+## Not classic CakePHP controllers
+
+**Do not** build cakephp-api endpoints as `src/Controller` actions + JsonView. The stack is:
+
+1. **Service** — `App\Service\*Service` (optional `vN/` when versioning) — routes via `mapAction` / `ApiRouter`
+2. **Action** — `execute()` / `validates()` on Action classes (CRUD bases or custom)
+3. **Renderer** — JSend / Json / Xml / Raw (`CakeDC\Api\Service\Renderer\*`)
+4. **Transformer** (optional) — `App\Transformer\*` for response shaping
+
+Fallback: `FallbackService` when no service class exists. Controllers remain for non-API HTML/admin UI only.
+
+## Quickstart
+
+```bash
+composer require cakedc/cakephp-api
+```
+
+Load `CakeDC/Api` / `ApiPlugin`, set `Api.config` → `config/api.php`, and copy `api_permissions.php` when locking down API RBAC. Auth often uses CakeDC Users — see `users-development`.
+
+Example custom action registration on a service:
+
+```php
+public function initialize(): void
+{
+    parent::initialize();
+    $this->mapAction('stats', \App\Service\Blogs\StatsAction::class, [
+        'method' => ['GET'],
+        'mapCors' => true,
+    ]);
+}
+```
+
+## Ownership
+
+| Concern | Skill |
+|---------|--------|
+| API Service / Action / Renderer / Transformer | **this** |
+| Users login / users.php | `users-development` |
+| Host RBAC `src/Auth/Permissions` | `auth-development` |
+| Low-level Authentication plugin APIs | `authentication-development` |
+
+## Testing
+
+Use `CakeDC\Api\TestSuite\IntegrationTestCase` for service/action HTTP flows.
+
+## Common Pitfalls
+
+- Implementing API verbs in Controllers — use Service + Action instead.
+- Using app `Router` inside service route loading — use `ApiRouter`.
+- Leaving Auth `allow => '*'` in API action config when the API must be private.
+- Skipping `config/api_permissions.php` while expecting RequestAuthorization to deny by default (defaults are permissive until configured).
+- Putting response formatting only in entities — prefer Transformers + Renderer.

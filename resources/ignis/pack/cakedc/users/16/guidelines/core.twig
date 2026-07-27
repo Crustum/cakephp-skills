@@ -1,0 +1,38 @@
+# CakeDC Users
+
+Prefer plugin docs under `Docs/` ([Home](https://github.com/CakeDC/users/blob/master/Docs/Home.md)) and the `users-development` skill. Targets **`cakedc/users` 16.x** (CakePHP **5.3+**). Migration guides under `Docs/Documentation/Migration/` are for upgrades only — write new apps to 16.x APIs (`UsersPlugin`, identifiers on authenticators).
+
+Requires `cakedc/auth`. Low-level CakePHP Authentication/Authorization APIs → those packages’ skills. Do **not** manually load Authentication/Authorization plugins when Users is loaded — Users wires them (including RequestAuthorization + Rbac/Superuser).
+
+@scoped(['config/users.php', 'config/app.php', 'config/bootstrap.php', 'src/Application.php'])
+## Users bootstrap & config
+- Load `\CakeDC\Users\UsersPlugin::class` (16.x; not the old `Plugin` class). Set `Configure::write('Users.config', ['users'])` and keep overrides in `config/users.php`.
+- Copy `vendor/cakedc/users/config/permissions.php` → `config/permissions.php` and maintain rules — without permissions, pages stay blocked.
+- Run `{{ assist.cakeCommand('migrations migrate -p CakeDC/Users') }}` when using plugin tables; create the first admin with `{{ assist.cakeCommand('users add_superuser') }}`.
+- Toggle features via Configure (`Users.Registration.active`, `Users.Email.validate`, `Users.Social.login`, reCaptcha, `OneTimePasswordAuthenticator.login`, etc.) — see plugin `config/users.php` for the full key list.
+- Put authenticator options under `Auth.Authenticators.*.identifier` (16.x). Do not restore a top-level `Auth.Identifiers` block.
+- Disable Users’ authorization autoload only intentionally: `Auth.Authorization.enable` => false (then you own Authorization wiring).
+@endscoped
+
+@scoped(['config/permissions.php', 'src/Auth/Permissions/**', 'src/Auth/Rules/**'])
+## Permissions, rules & authenticators (classic app layout)
+- Prefer classic host layout: `src/Auth/Permissions/` (role permission classes), `src/Auth/Rules/` (RBAC `Rule` classes), `src/Auth/Authenticator/` (custom authenticators). Keep thin glue in `config/permissions.php`.
+- `config/permissions.php` should `array_merge` / compose arrays from `App\Auth\Permissions\*::get()` (and shared `BasePermissions::getCommonPermissions()` when used) — do not grow a single monolithic permissions file.
+- Permission class methods return RBAC rule arrays (`role`, `controller`, `action`, optional `allowed` / `bypassAuth`). Syntax and evaluation order → **CakeDC Auth** (`auth-development`).
+- Put reusable `allowed` checks in `src/Auth/Rules/` (extend `CakeDC\Auth\Rbac\Rules\AbstractRule` or app `AppAbstractRule`); use `RuleRegistry::get(RuleClass::class, $config)` from permission classes. Prefer Auth `Owner` for ownership.
+- Register custom authenticators from `src/Auth/Authenticator/` via `Auth.Authenticators` in `config/users.php` (FQCN / plugin alias) — do not dump authenticator classes under `src/Controller`.
+- Public routes: `bypassAuth` => true. Role rules need `controller` + `action` (explicit `*` when matching all).
+@endscoped
+
+@scoped(['src/Model/Table/**', 'src/Model/Entity/**', 'src/Controller/**'])
+## Extending Users
+- Prefer extending `CakeDC\Users` table/entity/controller rather than forking the whole plugin; set `Users.table` (and related keys) in `config/users.php` when using app tables.
+- Override table `alias` when subclassing plugin tables. Map non-default columns via entity accessors/mutators.
+- Controllers: follow Extending docs for `UsersController` / profile / admin customization; keep Authentication/Authorization component flags aligned with `Auth.*` config.
+@endscoped
+
+@scoped(['tests/**'])
+## Users tests
+- No dedicated Users host TestSuite trait for login flows — use Cake integration tests with session/identity as for Authentication.
+- Permission matrix CSV tests → CakeDC Auth `BaseTestTrait` (see `auth-development`).
+@endscoped
